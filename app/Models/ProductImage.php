@@ -55,20 +55,23 @@ class ProductImage extends Model
 
         $publicDiskDriver = config('filesystems.disks.public.driver') ?? config('filesystems.default');
 
-        if (
-            $publicDiskDriver === 's3'
-            && str_starts_with($path, 'images/product_images/')
-        ) {
-            $publicDisk = Storage::disk('public');
+        $isLegacyProductImage = str_starts_with($path, 'images/product_images/');
 
-            if ($publicDisk->exists($path)) {
-                return $publicDisk->url($path);
+        if ($isLegacyProductImage && $publicDiskDriver === 's3') {
+            // Legacy images may live in R2, in public/, or nowhere at all.
+            if (Storage::disk('public')->exists($path)) {
+                return Storage::disk('public')->url($path);
             }
+
+            if (is_file(public_path($path))) {
+                return asset($path);
+            }
+
+            return asset('images/logo.png');
         }
 
         if (
-            $publicDiskDriver !== 's3'
-            && str_starts_with($path, 'images/product_images/')
+            $isLegacyProductImage
             && ! is_file(public_path($path))
             && ! Storage::disk('public')->exists($path)
         ) {
@@ -83,7 +86,7 @@ class ProductImage extends Model
         try {
             return Storage::disk('public')->url($path);
         } catch (\Throwable $exception) {
-            return asset('storage/'.$path);
+            return asset('images/logo.png');
         }
     }
 }

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Event extends Model
@@ -45,6 +46,19 @@ class Event extends Model
         return $this->belongsToMany(Product::class, 'event_product')
             ->withPivot(['promo_price', 'discount_percent'])
             ->withTimestamps();
+    }
+
+    public function getBannerImageUrlAttribute(): ?string
+    {
+        if (empty($this->banner_image)) {
+            return null;
+        }
+
+        if (str_starts_with($this->banner_image, 'http://') || str_starts_with($this->banner_image, 'https://')) {
+            return $this->banner_image;
+        }
+
+        return Storage::disk('public')->url($this->banner_image);
     }
 
     /**

@@ -47,7 +47,7 @@
                    class="group flex min-h-36 flex-col items-center rounded-xl border p-4 text-center transition
                           {{ $currentCategory === $category->slug ? 'border-[#C9A227] bg-[#FFFCF0]' : 'border-[#E5E7EB] bg-white hover:border-[#C9A227]' }}">
                     <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] p-2.5 transition group-hover:bg-[#FFFCF0]">
-                        <img src="{{ $category->image ? asset('storage/' . $category->image) : asset('images/logo.png') }}" 
+                        <img src="{{ $category->image_url }}" 
                              alt="{{ $category->name }}" 
                              class="w-full h-full object-contain">
                     </div>

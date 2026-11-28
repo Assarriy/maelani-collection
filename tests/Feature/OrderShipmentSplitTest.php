@@ -9,6 +9,7 @@ use App\Models\ProductVariant;
 use App\Models\Shipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class OrderShipmentSplitTest extends TestCase
@@ -287,7 +288,7 @@ class OrderShipmentSplitTest extends TestCase
         $shipment->update(['tracking_proof' => 'shipments/resi-uji.jpg']);
 
         $this->assertSame(Shipment::STATUS_SHIPPED, $shipment->fresh()->status);
-        $this->assertSame(asset('storage/shipments/resi-uji.jpg'), $shipment->fresh()->tracking_proof_url);
+        $this->assertSame(Storage::disk('public')->url('shipments/resi-uji.jpg'), $shipment->fresh()->tracking_proof_url);
     }
 
     /**
@@ -347,7 +348,7 @@ class OrderShipmentSplitTest extends TestCase
         $response->assertSee('Cabang A');
         $response->assertSee('JNE0123456789');
         $response->assertSee('Lihat Bukti Resi');
-        $response->assertSee('storage/shipments/resi-cabang-a.jpg');
+        $response->assertSee(Storage::disk('public')->url('shipments/resi-cabang-a.jpg'), false);
     }
 
     /**

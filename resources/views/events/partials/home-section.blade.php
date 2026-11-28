@@ -3,8 +3,8 @@
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Event sedang berlangsung">
         <div class="relative overflow-hidden rounded-3xl border border-[#E5E7EB] shadow-xl">
             <div class="absolute inset-0 bg-gradient-to-br from-[#111827] via-[#344054] to-[#6E6114]"></div>
-            @if($event->banner_image)
-                <img src="{{ asset('storage/' . $event->banner_image) }}" alt=""
+            @if($event->banner_image_url)
+                <img src="{{ $event->banner_image_url }}" alt=""
                      class="absolute inset-0 w-full h-full object-cover opacity-20">
             @endif
 

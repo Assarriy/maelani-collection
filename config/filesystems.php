@@ -7,6 +7,25 @@ $publicDiskUrl = env('R2_PUBLIC_URL') ?: env('AWS_URL') ?: (
     $publicDiskDriver === 's3' ? null : rtrim(env('APP_URL', 'http://localhost'), '/').'/storage'
 );
 
+// S3/R2 memakai "root" sebagai prefix object key, jadi hanya disk lokal yang boleh memilikinya.
+$publicDisk = [
+    'driver' => $publicDiskDriver,
+    'key' => env('R2_ACCESS_KEY_ID') ?: env('AWS_ACCESS_KEY_ID'),
+    'secret' => env('R2_SECRET_ACCESS_KEY') ?: env('AWS_SECRET_ACCESS_KEY'),
+    'region' => env('R2_DEFAULT_REGION') ?: env('AWS_DEFAULT_REGION', 'auto'),
+    'bucket' => env('R2_PUBLIC_BUCKET') ?: env('R2_BUCKET') ?: env('AWS_BUCKET_PUBLIC'),
+    'url' => $publicDiskUrl,
+    'endpoint' => env('R2_ENDPOINT') ?: env('AWS_ENDPOINT'),
+    'use_path_style_endpoint' => env('R2_USE_PATH_STYLE_ENDPOINT', env('AWS_USE_PATH_STYLE_ENDPOINT', true)),
+    'visibility' => 'public',
+    'throw' => false,
+    'report' => false,
+];
+
+if ($publicDiskDriver === 'local') {
+    $publicDisk['root'] = storage_path('app/public');
+}
+
 return [
 
     /*
@@ -45,20 +64,7 @@ return [
             'report' => false,
         ],
 
-        'public' => [
-            'driver' => $publicDiskDriver,
-            'root' => storage_path('app/public'),
-            'key' => env('R2_ACCESS_KEY_ID') ?: env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('R2_SECRET_ACCESS_KEY') ?: env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('R2_DEFAULT_REGION') ?: env('AWS_DEFAULT_REGION', 'auto'),
-            'bucket' => env('R2_PUBLIC_BUCKET') ?: env('R2_BUCKET') ?: env('AWS_BUCKET_PUBLIC'),
-            'url' => $publicDiskUrl,
-            'endpoint' => env('R2_ENDPOINT') ?: env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', true),
-            'visibility' => 'public',
-            'throw' => false,
-            'report' => false,
-        ],
+        'public' => $publicDisk,
 
         's3' => [
             'driver' => 's3',
