@@ -1,0 +1,86 @@
+services:
+  - type: web
+    name: maelani-collection
+    runtime: docker
+    region: singapore
+    plan: free
+    numInstances: 1
+    healthCheckPath: /health
+    initialDeployHook: php artisan db:seed --class=DatabaseSeeder --force
+    envVars:
+      - key: APP_NAME
+        value: "Maelani Collection"
+      - key: APP_ENV
+        value: production
+      - key: APP_KEY
+        sync: false
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_URL
+        sync: false
+      - key: APP_TIMEZONE
+        value: Asia/Jakarta
+      - key: APP_LOCALE
+        value: id
+      - key: APP_FALLBACK_LOCALE
+        value: id
+      - key: APP_FAKER_LOCALE
+        value: id_ID
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
+
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MYSQL_ATTR_SSL_CA
+        value: /var/www/html/certs/isrgrootx1.pem
+
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_LIFETIME
+        value: "120"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: FILESYSTEM_PUBLIC_DRIVER
+        value: s3
+
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_DEFAULT_REGION
+        value: auto
+      - key: R2_BUCKET
+        value: maelani-uploads
+      - key: R2_ENDPOINT
+        value: https://52bbaa36aceba0939c1f1fcdc07ec669.r2.cloudflarestorage.com
+      - key: R2_PUBLIC_URL
+        value: https://pub-d7579d2341fa4b53a5ab20d682c689d6.r2.dev
+      - key: R2_USE_PATH_STYLE_ENDPOINT
+        value: "true"
+
+      - key: RAJAONGKIR_API_KEY
+        sync: false
+      - key: RAJAONGKIR_ORIGIN_DISTRICT_ID
+        value: "1272"
+      - key: RAJAONGKIR_ORIGIN_SUBDISTRICT_ID
+        value: "16939"
+      - key: WHATSAPP_ADMIN_NUMBER
+        value: "081249781394"
+      - key: VITE_APP_NAME
+        value: "Maelani Collection"
