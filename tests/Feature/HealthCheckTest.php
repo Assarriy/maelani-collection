@@ -8,9 +8,8 @@ class HealthCheckTest extends TestCase
 {
     public function test_health_endpoint_returns_ok_without_authentication(): void
     {
-        $response = $this->get(route('health'));
+        $response = $this->get('/up');
 
         $response->assertOk();
-        $response->assertSee('ok');
     }
 }

@@ -21,7 +21,6 @@ use App\Http\Controllers\UserExportController;
 */
 
 // Public Storefront Routes
-Route::get('/health', fn () => response('ok', 200)->header('Content-Type', 'text/plain'))->name('health');
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/katalog', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/event/{slug}', [EventController::class, 'show'])->name('event.show');

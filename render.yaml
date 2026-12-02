@@ -5,7 +5,7 @@ services:
     region: singapore
     plan: free
     numInstances: 1
-    healthCheckPath: /health
+    healthCheckPath: /up
     initialDeployHook: php artisan db:seed --class=DatabaseSeeder --force
     envVars:
       - key: APP_NAME
@@ -49,7 +49,7 @@ services:
       - key: SESSION_DRIVER
         value: database
       - key: SESSION_LIFETIME
-        value: "120"
+        value: "43200"
       - key: CACHE_STORE
         value: database
       - key: QUEUE_CONNECTION
