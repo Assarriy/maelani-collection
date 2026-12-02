@@ -46,6 +46,13 @@ class CatalogController extends Controller
         };
 
         $products = $query->paginate(12)->withQueryString();
+        $products->getCollection()->each(
+            function (Product $product) use ($request): void {
+                $priceRange = $product->getPriceRangeForUser($request->user());
+                $product->setAttribute('storefront_price_min', $priceRange['min']);
+                $product->setAttribute('storefront_price_max', $priceRange['max']);
+            },
+        );
 
         return view('catalog.index', [
             'categories' => $categories,

@@ -17,13 +17,9 @@ class User extends Authenticatable implements FilamentUser
 
     public const ROLE_OWNER = 'owner';
 
+    public const ROLE_PELANGGAN = 'pelanggan';
+
     public const ROLE_MITRA = 'mitra';
-
-    public const ROLE_RESELLER = 'reseller';
-
-    public const ROLE_SUB_AGEN = 'sub_agen';
-
-    public const ROLE_AGEN = 'agen';
 
     protected $fillable = [
         'name',
@@ -61,11 +57,8 @@ class User extends Authenticatable implements FilamentUser
         return match ($this->role) {
             self::ROLE_ADMIN => 'Admin',
             self::ROLE_OWNER => 'Owner',
-            self::ROLE_MITRA => 'Mitra (Normal)',
-            self::ROLE_RESELLER => 'Reseller',
-            self::ROLE_SUB_AGEN => 'Sub Agen',
-            self::ROLE_AGEN => 'Agen',
-            default => 'Mitra',
+            self::ROLE_MITRA => 'Mitra',
+            default => 'Pelanggan',
         };
     }
 
@@ -77,12 +70,14 @@ class User extends Authenticatable implements FilamentUser
         return match ($this->role) {
             self::ROLE_ADMIN => 'Admin',
             self::ROLE_OWNER => 'Owner',
-            self::ROLE_MITRA => 'Mitra Reguler',
-            self::ROLE_RESELLER => 'Reseller',
-            self::ROLE_SUB_AGEN => 'Sub Agen',
-            self::ROLE_AGEN => 'Agen',
-            default => 'Mitra Reguler',
+            self::ROLE_MITRA => 'Mitra',
+            default => 'Pelanggan',
         };
+    }
+
+    public function isMitra(): bool
+    {
+        return $this->role === self::ROLE_MITRA;
     }
 
     /**

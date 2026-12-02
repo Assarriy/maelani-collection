@@ -18,9 +18,9 @@ class EcommerceBusinessLogicTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Harga produk tidak berubah berdasarkan level akun pembeli.
+     * Harga produk mengikuti akun Mitra dan kuantitas pembelian.
      */
-    public function test_product_price_is_independent_of_buyer_role(): void
+    public function test_product_price_uses_mitra_price_and_quantity_tiers(): void
     {
         $category = Category::create([
             'name' => 'Gamis',
@@ -32,21 +32,39 @@ class EcommerceBusinessLogicTest extends TestCase
             'name' => 'Gamis Syari Medina',
             'slug' => 'gamis-syari-medina',
             'base_price' => 100000,
+            'mitra_price' => 90000,
+            'wholesale_price' => 80000,
+            'party_price' => 70000,
             'type' => Product::TYPE_READY_STOCK,
         ]);
 
         $mitra = User::factory()->create(['role' => User::ROLE_MITRA]);
-        $reseller = User::factory()->create(['role' => User::ROLE_RESELLER]);
-        $subAgen = User::factory()->create(['role' => User::ROLE_SUB_AGEN]);
-        $agen = User::factory()->create(['role' => User::ROLE_AGEN]);
+        $customer = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
 
-        // Harga normal (Mitra / Tanpa Login)
+        // Mitra receives its price only below the wholesale threshold.
         $this->assertEquals(100000, $product->getPriceForUser(null));
-        $this->assertEquals(100000, $product->getPriceForUser($mitra));
+        $this->assertEquals(90000, $product->getPriceForUser($mitra));
+        $this->assertEquals(100000, $product->getPriceForUser($customer));
+        $this->assertEquals(80000, $product->getPriceForUser($mitra, quantity: 5));
+        $this->assertEquals(70000, $product->getPriceForUser($customer, quantity: 20));
+    }
 
-        $this->assertEquals(100000, $product->getPriceForUser($reseller));
-        $this->assertEquals(100000, $product->getPriceForUser($subAgen));
-        $this->assertEquals(100000, $product->getPriceForUser($agen));
+    public function test_new_registration_creates_a_pelanggan_account(): void
+    {
+        $response = $this->post(route('register.post'), [
+            'name' => 'Pelanggan Baru',
+            'email' => 'pelanggan@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'phone' => '081234567890',
+            'address' => 'Bandung',
+        ]);
+
+        $response->assertRedirect(route('home'));
+        $this->assertDatabaseHas('users', [
+            'email' => 'pelanggan@example.com',
+            'role' => User::ROLE_PELANGGAN,
+        ]);
     }
 
     /**
@@ -80,7 +98,7 @@ class EcommerceBusinessLogicTest extends TestCase
             'stock' => 5,
         ]);
 
-        $reseller = User::factory()->create(['role' => User::ROLE_RESELLER]);
+        $reseller = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
 
         $this->assertEquals(150000, $product->getPriceForUser($reseller, $variantM));
 
@@ -127,7 +145,7 @@ class EcommerceBusinessLogicTest extends TestCase
      */
     public function test_authenticated_user_can_add_to_cart(): void
     {
-        $user = User::factory()->create(['role' => User::ROLE_RESELLER]);
+        $user = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
         $category = Category::create(['name' => 'Hijab', 'slug' => 'hijab']);
         $product = Product::create([
             'category_id' => $category->id,
@@ -158,7 +176,7 @@ class EcommerceBusinessLogicTest extends TestCase
             'notes' => 'Tolong bungkus rapi',
         ]);
 
-        // Harga di keranjang tetap harga publik sebelum diskon jumlah pesanan.
+        // Harga Best Price remains the effective price when no other tier is configured.
         $cartItem = CartItem::where('user_id', $user->id)->first();
         $this->assertEquals(50000, $cartItem->unit_price);
         $this->assertEquals(100000, $cartItem->subtotal);
@@ -233,11 +251,11 @@ class EcommerceBusinessLogicTest extends TestCase
 
         $agen = User::factory()->create([
             'name' => 'Agen Satu',
-            'role' => User::ROLE_AGEN,
+            'role' => User::ROLE_PELANGGAN,
         ]);
         $agenFirstOrder = Order::factory()->for($agen)->create([
             'type' => Order::TYPE_PRE_ORDER,
-            'user_role' => User::ROLE_AGEN,
+            'user_role' => User::ROLE_PELANGGAN,
             'status' => Order::STATUS_CONFIRMED,
         ]);
         $this->createPreOrderExportItem($agenFirstOrder, $product, $blackSmall, 2);
@@ -245,18 +263,18 @@ class EcommerceBusinessLogicTest extends TestCase
 
         $agenSecondOrder = Order::factory()->for($agen)->create([
             'type' => Order::TYPE_PRE_ORDER,
-            'user_role' => User::ROLE_AGEN,
+            'user_role' => User::ROLE_PELANGGAN,
             'status' => Order::STATUS_CONFIRMED,
         ]);
         $this->createPreOrderExportItem($agenSecondOrder, $product, $blackSmall, 3);
 
         $reseller = User::factory()->create([
-            'name' => 'Reseller Dua',
-            'role' => User::ROLE_RESELLER,
+            'name' => 'Mitra Dua',
+            'role' => User::ROLE_MITRA,
         ]);
         $resellerOrder = Order::factory()->for($reseller)->create([
             'type' => Order::TYPE_PRE_ORDER,
-            'user_role' => User::ROLE_RESELLER,
+            'user_role' => User::ROLE_MITRA,
             'status' => Order::STATUS_CONFIRMED,
         ]);
         $this->createPreOrderExportItem($resellerOrder, $product, $whiteSmall, 4);

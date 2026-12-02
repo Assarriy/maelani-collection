@@ -70,7 +70,7 @@
             </div>
 
             <div class="p-3 bg-[#F7F8FA] rounded-xl text-[11px] text-gray-600 border border-[#E5E7EB]/40">
-                ✨ Diskon belanja ditentukan oleh jumlah pcs yang di-checkout, bukan jenis akun.
+                ✨ Harga khusus tersedia untuk akun Mitra dan pembelian Grosir/Partai.
             </div>
 
             <button type="submit" class="w-full py-3 px-4 rounded-xl font-bold text-sm bg-[#111827] hover:bg-[#344054] text-white transition shadow-sm">

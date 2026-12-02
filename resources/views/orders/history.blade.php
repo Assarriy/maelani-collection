@@ -96,7 +96,7 @@
                             <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
                                 <div class="min-w-0">
                                     <p class="font-bold text-gray-800 break-words">{{ $item->product_name }}</p>
-                                    <p class="text-gray-500 text-[11px]">Variasi: {{ $item->variant_info }} • {{ $item->quantity }} pcs x Rp {{ number_format($item->unit_price, 0, ',', '.') }}</p>
+                                    <p class="text-gray-500 text-[11px]">Variasi: {{ $item->variant_info }} • {{ $item->quantity }} pcs x Rp {{ number_format($item->unit_price, 0, ',', '.') }} ({{ \App\Models\Product::getPriceTierLabel($item->price_tier ?? 'best_price') }})</p>
                                     @if($item->notes)
                                         <p class="text-[10px] text-gray-400 italic">Catatan: {{ $item->notes }}</p>
                                     @endif

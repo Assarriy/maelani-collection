@@ -36,9 +36,9 @@ class EventPromoTest extends TestCase
 
         $this->assertEquals(60000, $product->getPriceForUser(null));
         $this->assertEquals(60000, $product->getPriceForUser(User::factory()->create(['role' => User::ROLE_MITRA])));
-        $this->assertEquals(60000, $product->getPriceForUser(User::factory()->create(['role' => User::ROLE_RESELLER])));
-        $this->assertEquals(60000, $product->getPriceForUser(User::factory()->create(['role' => User::ROLE_SUB_AGEN])));
-        $this->assertEquals(60000, $product->getPriceForUser(User::factory()->create(['role' => User::ROLE_AGEN])));
+        $this->assertEquals(60000, $product->getPriceForUser(User::factory()->create(['role' => User::ROLE_PELANGGAN])));
+        $this->assertEquals(60000, $product->getPriceForUser(User::factory()->create(['role' => User::ROLE_MITRA])));
+        $this->assertEquals(60000, $product->getPriceForUser(User::factory()->create(['role' => User::ROLE_PELANGGAN])));
     }
 
     /**
@@ -52,7 +52,7 @@ class EventPromoTest extends TestCase
 
         $product->load('events');
 
-        $agen = User::factory()->create(['role' => User::ROLE_AGEN]);
+        $agen = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
         $this->assertEquals(95000, $product->getPriceForUser($agen));
     }
 
@@ -67,7 +67,7 @@ class EventPromoTest extends TestCase
 
         $product->load('events');
 
-        $reseller = User::factory()->create(['role' => User::ROLE_RESELLER]);
+        $reseller = User::factory()->create(['role' => User::ROLE_MITRA]);
         $this->assertEquals(50000, $product->getPriceForUser($reseller));
     }
 

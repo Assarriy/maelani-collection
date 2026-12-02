@@ -41,7 +41,7 @@ class CartItem extends Model
     }
 
     /**
-     * Harga dasar item keranjang, termasuk diskon event yang berlaku umum.
+     * Harga unit sesuai role akun, kuantitas produk, dan diskon event.
      */
     public function getUnitPriceAttribute(): float
     {
@@ -49,7 +49,7 @@ class CartItem extends Model
             return 0.0;
         }
 
-        return $this->product->getPriceForUser($this->user, $this->productVariant);
+        return $this->product->getPriceForUser($this->user, $this->productVariant, $this->pricing_quantity);
     }
 
     /**
@@ -61,9 +61,7 @@ class CartItem extends Model
     }
 
     /**
-     * Unit price yang boleh tampil sebelum masuk ke halaman checkout.
-     *
-     * Diskon jumlah pesanan baru dihitung saat checkout.
+     * Harga Best Price/Grosir/Partai untuk pembeli umum sesuai jumlah produk.
      */
     public function getPublicUnitPriceAttribute(): float
     {
@@ -71,14 +69,38 @@ class CartItem extends Model
             return 0.0;
         }
 
-        return $this->product->getPublicPrice($this->productVariant);
+        return $this->product->getPublicPrice($this->productVariant, $this->pricing_quantity);
     }
 
     /**
-     * Subtotal sebelum diskon jumlah pesanan untuk ditampilkan di keranjang.
+     * Subtotal sesuai harga publik dan jumlah produk.
      */
     public function getPublicSubtotalAttribute(): float
     {
         return $this->public_unit_price * $this->quantity;
+    }
+
+    /**
+     * The selected tier and price label used by the current cart line.
+     *
+     * @return array{unit_price: float, reference_price: float, price_tier: string, price_label: string}
+     */
+    public function getPriceDetailsAttribute(): array
+    {
+        if (! $this->product) {
+            return [
+                'unit_price' => 0.0,
+                'reference_price' => 0.0,
+                'price_tier' => 'best_price',
+                'price_label' => 'Best Price',
+            ];
+        }
+
+        return $this->product->getPriceQuote($this->user, $this->productVariant, $this->pricing_quantity);
+    }
+
+    public function getPricingQuantityAttribute(): int
+    {
+        return (int) ($this->attributes['pricing_quantity'] ?? $this->quantity);
     }
 }

@@ -23,7 +23,7 @@ class OrderShipmentSplitTest extends TestCase
         parent::setUp();
 
         $this->customer = User::factory()->create([
-            'role' => User::ROLE_RESELLER,
+            'role' => User::ROLE_PELANGGAN,
             'phone' => '081249781394',
         ]);
     }
@@ -451,7 +451,7 @@ class OrderShipmentSplitTest extends TestCase
     public function test_invoice_download_is_restricted_to_the_order_owner(): void
     {
         $order = Order::factory()->create(['user_id' => $this->customer->id]);
-        $otherCustomer = User::factory()->create(['role' => User::ROLE_RESELLER]);
+        $otherCustomer = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
 
         $this->actingAs($this->customer)

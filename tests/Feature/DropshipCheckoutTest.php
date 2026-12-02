@@ -19,7 +19,7 @@ class DropshipCheckoutTest extends TestCase
         parent::setUp();
 
         $this->customer = User::factory()->create([
-            'role' => User::ROLE_RESELLER,
+            'role' => User::ROLE_PELANGGAN,
             'phone' => '081249781394',
         ]);
     }

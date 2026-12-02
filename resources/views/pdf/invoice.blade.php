@@ -228,9 +228,6 @@
                 <div class="card">
                     <div class="card-title">Detail Pesanan</div>
                     Tipe Akun: <strong>{{ ucfirst(str_replace('_', ' ', $order->user_role)) }}</strong>
-                    @if($order->discount_percentage > 0)
-                        (Diskon {{ $order->discount_percentage }}%)
-                    @endif
                     <br>
                     Sistem Pesanan: <strong>{{ $order->type === 'pre_order' ? 'Pre-Order' : 'Ready Stock' }}</strong><br>
                     Catatan: {{ $order->notes ?? '-' }}
@@ -257,6 +254,7 @@
                     <td class="text-center">{{ $i + 1 }}</td>
                     <td>
                         <strong>{{ $item->product_name }}</strong>
+                        <div style="font-size: 9px; color: #777;">{{ \App\Models\Product::getPriceTierLabel($item->price_tier ?? 'best_price') }}</div>
                         @if($item->notes)
                             <div style="font-size: 9px; color: #777;">Catatan: {{ $item->notes }}</div>
                         @endif
@@ -311,7 +309,7 @@
             </tr>
             @if($order->discount_amount > 0)
                 <tr>
-                    <td style="color: #315b3c;">Diskon {{ (int) $order->items->sum('quantity') }} pcs ({{ rtrim(rtrim(number_format((float) $order->discount_percentage, 2, ',', '.'), '0'), ',') }}%):</td>
+                    <td style="color: #315b3c;">Penghematan harga tier:</td>
                     <td class="text-right" style="color: #315b3c;">- Rp {{ number_format($order->discount_amount, 0, ',', '.') }}</td>
                 </tr>
             @endif

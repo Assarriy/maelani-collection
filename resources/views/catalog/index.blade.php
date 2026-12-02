@@ -76,7 +76,8 @@
             @forelse($products as $product)
                 @php
                     $eventDiscount = $product->getBestEventDiscount();
-                    $publicPrice = $product->getPublicPrice();
+                    $minimumStorefrontPrice = $product->storefront_price_min;
+                    $maximumStorefrontPrice = $product->storefront_price_max;
                     $originalPrice = $product->base_price;
                 @endphp
 
@@ -132,11 +133,19 @@
                             @if($eventDiscount)
                                 <span class="text-[10px] text-gray-400 line-through">Rp {{ number_format($originalPrice, 0, ',', '.') }}</span>
                                 <div class="flex items-baseline justify-between gap-1">
-                                    <span class="font-bold text-base text-[#344054]">Rp {{ number_format($publicPrice, 0, ',', '.') }}</span>
+                                    <span class="font-bold text-base text-[#344054]">Rp {{ number_format($minimumStorefrontPrice, 0, ',', '.') }}
+                                        @if($maximumStorefrontPrice > $minimumStorefrontPrice)
+                                            - Rp {{ number_format($maximumStorefrontPrice, 0, ',', '.') }}
+                                        @endif
+                                    </span>
                                     <span class="text-[9px] font-bold text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded whitespace-nowrap">Harga Event</span>
                                 </div>
                             @else
-                                <span class="font-bold text-base text-[#344054]">Rp {{ number_format($originalPrice, 0, ',', '.') }}</span>
+                                <span class="font-bold text-base text-[#344054]">Rp {{ number_format($minimumStorefrontPrice, 0, ',', '.') }}
+                                    @if($maximumStorefrontPrice > $minimumStorefrontPrice)
+                                        - Rp {{ number_format($maximumStorefrontPrice, 0, ',', '.') }}
+                                    @endif
+                                </span>
                             @endif
                         </div>
                         @if($product->isPreOrderClosed())

@@ -18,6 +18,9 @@ class ProductVariant extends Model
         'size',
         'sku',
         'price',
+        'mitra_price',
+        'wholesale_price',
+        'party_price',
         'stock',
         'is_active',
     ];
@@ -26,6 +29,9 @@ class ProductVariant extends Model
     {
         return [
             'price' => 'decimal:2',
+            'mitra_price' => 'decimal:2',
+            'wholesale_price' => 'decimal:2',
+            'party_price' => 'decimal:2',
             'stock' => 'integer',
             'is_active' => 'boolean',
         ];

@@ -78,11 +78,20 @@ class FilamentAdminPanelTest extends TestCase
             'base_price' => 125000,
             'type' => Product::TYPE_READY_STOCK,
         ]);
+        ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'color' => 'Nude',
+            'size' => 'Standard',
+        ]);
 
         $response = $this->actingAs($this->admin)
             ->get(route('filament.admin.resources.products.edit', ['record' => $product->id]));
 
         $response->assertSuccessful();
+        $response->assertSee('Best Price / Harga Normal');
+        $response->assertSee('Harga Mitra');
+        $response->assertSee('Harga Grosir (min. 5 pcs)');
+        $response->assertSee('Harga Partai (min. 20 pcs)');
     }
 
     /**
@@ -90,7 +99,7 @@ class FilamentAdminPanelTest extends TestCase
      */
     public function test_admin_can_access_order_edit_page(): void
     {
-        $buyer = User::factory()->create(['role' => User::ROLE_RESELLER]);
+        $buyer = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
 
         $order = Order::create([
             'order_number' => 'ORD-TEST-001',

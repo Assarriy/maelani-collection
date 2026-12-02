@@ -201,14 +201,14 @@ class StorefrontPagesTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/href="[^"]*\?type=(ready_stock|pre_order)/', $navigationHtml);
     }
 
-    public function test_home_page_shows_mitra_reguler_level_for_mitra_users(): void
+    public function test_home_page_shows_mitra_role_for_mitra_users(): void
     {
         $mitra = User::factory()->create(['role' => User::ROLE_MITRA]);
 
         $response = $this->actingAs($mitra)->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('Mitra Reguler');
+        $response->assertSee('Mitra');
     }
 
     private function navigationHtml(string $html): string

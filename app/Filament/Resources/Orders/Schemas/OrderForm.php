@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Orders\Schemas;
 
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Models\User;
 use App\Services\RajaOngkirClient;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -41,10 +42,8 @@ class OrderForm
                                 Select::make('user_role')
                                     ->label('Tipe Akun Pembeli')
                                     ->options([
-                                        'mitra' => 'Mitra',
-                                        'reseller' => 'Reseller',
-                                        'sub_agen' => 'Sub Agen',
-                                        'agen' => 'Agen',
+                                        User::ROLE_MITRA => 'Mitra',
+                                        User::ROLE_PELANGGAN => 'Pelanggan',
                                     ])
                                     ->disabled(),
                                 Select::make('type')
@@ -88,13 +87,8 @@ class OrderForm
                                     ->numeric()
                                     ->prefix('Rp')
                                     ->disabled(),
-                                TextInput::make('discount_percentage')
-                                    ->label('Diskon Jumlah Pcs (%)')
-                                    ->numeric()
-                                    ->suffix('%')
-                                    ->disabled(),
                                 TextInput::make('discount_amount')
-                                    ->label('Potongan Diskon')
+                                    ->label('Penghematan Harga Tier')
                                     ->numeric()
                                     ->prefix('Rp')
                                     ->disabled(),

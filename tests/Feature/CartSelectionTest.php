@@ -95,7 +95,7 @@ class CartSelectionTest extends TestCase
     public function test_single_piece_checkout_does_not_discount_based_on_agent_role(): void
     {
         $agent = User::factory()->create([
-            'role' => User::ROLE_AGEN,
+            'role' => User::ROLE_PELANGGAN,
             'phone' => '081234567890',
         ]);
         $product = Product::factory()->create([

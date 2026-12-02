@@ -37,9 +37,8 @@ class OrdersTable
                     ->label('Pembeli')
                     ->searchable()
                     ->description(fn (Order $record) => $record->customer_phone.' · '.match ($record->user_role) {
-                        'reseller' => 'Reseller (-10%)',
-                        'sub_agen' => 'Sub Agen (-20%)',
-                        'agen' => 'Agen (-30%)',
+                        'pelanggan' => 'Pelanggan',
+                        'mitra' => 'Mitra',
                         default => 'Mitra',
                     }),
 
@@ -91,9 +90,7 @@ class OrdersTable
                     ->label('Filter Tipe Akun Pembeli')
                     ->options([
                         'mitra' => 'Mitra',
-                        'reseller' => 'Reseller',
-                        'sub_agen' => 'Sub Agen',
-                        'agen' => 'Agen',
+                        'pelanggan' => 'Pelanggan',
                     ]),
             ])
             ->actions([

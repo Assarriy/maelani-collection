@@ -31,7 +31,7 @@ class UserExportTest extends TestCase
             'name' => 'Siti Aminah',
             'email' => 'siti.aminah@example.com',
             'phone' => '081234567890',
-            'role' => User::ROLE_RESELLER,
+            'role' => User::ROLE_MITRA,
         ]);
 
         $response = $this->actingAs($this->admin)
@@ -56,7 +56,7 @@ class UserExportTest extends TestCase
         $this->assertStringContainsString('Siti Aminah', $worksheetXml);
         $this->assertStringContainsString('siti.aminah@example.com', $worksheetXml);
         $this->assertStringContainsString('081234567890', $worksheetXml);
-        $this->assertStringContainsString('Reseller', $worksheetXml);
+        $this->assertStringContainsString('Mitra', $worksheetXml);
     }
 
     /**
@@ -77,7 +77,7 @@ class UserExportTest extends TestCase
     public function test_non_admin_cannot_download_user_export_spreadsheet(): void
     {
         $reseller = User::factory()->create([
-            'role' => User::ROLE_RESELLER,
+            'role' => User::ROLE_PELANGGAN,
         ]);
 
         $response = $this->actingAs($reseller)

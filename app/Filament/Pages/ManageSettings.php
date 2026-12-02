@@ -42,10 +42,6 @@ class ManageSettings extends Page implements HasForms
             'whatsapp_number' => Setting::get('whatsapp_number', '081249781394'),
             'bank_info' => Setting::get('bank_info', 'Informasi rekening dapat dikonfirmasi melalui admin Maelani Collection.'),
             'address' => Setting::get('address', 'Jakarta, Indonesia'),
-            'quantity_discount_tier_1_min_quantity' => Setting::get('quantity_discount_tier_1_min_quantity', '5'),
-            'quantity_discount_tier_1_percentage' => Setting::get('quantity_discount_tier_1_percentage', '10'),
-            'quantity_discount_tier_2_min_quantity' => Setting::get('quantity_discount_tier_2_min_quantity', '20'),
-            'quantity_discount_tier_2_percentage' => Setting::get('quantity_discount_tier_2_percentage', '15'),
         ]);
     }
 
@@ -79,40 +75,6 @@ class ManageSettings extends Page implements HasForms
                             ->rows(4)
                             ->columnSpanFull(),
                     ])->columns(2),
-                Section::make('Diskon Berdasarkan Jumlah Pcs')
-                    ->description('Diskon dihitung dari jumlah pcs yang dipilih untuk checkout, bukan dari level akun.')
-                    ->disabled(fn (): bool => auth()->user()?->isAdmin() !== true)
-                    ->schema([
-                        TextInput::make('quantity_discount_tier_1_min_quantity')
-                            ->label('Minimal pcs untuk diskon pertama')
-                            ->helperText('Contoh: 5 pcs')
-                            ->numeric()
-                            ->integer()
-                            ->minValue(1)
-                            ->required(),
-
-                        TextInput::make('quantity_discount_tier_1_percentage')
-                            ->label('Diskon pertama (%)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->required(),
-
-                        TextInput::make('quantity_discount_tier_2_min_quantity')
-                            ->label('Minimal pcs untuk diskon kedua')
-                            ->helperText('Harus lebih besar daripada batas diskon pertama.')
-                            ->numeric()
-                            ->integer()
-                            ->minValue(1)
-                            ->required(),
-
-                        TextInput::make('quantity_discount_tier_2_percentage')
-                            ->label('Diskon kedua (%)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->required(),
-                    ])->columns(2),
             ]);
     }
 
@@ -121,15 +83,6 @@ class ManageSettings extends Page implements HasForms
         abort_unless(auth()->user()?->isAdmin(), 403);
 
         $state = $this->form->getState();
-
-        if ((int) $state['quantity_discount_tier_2_min_quantity'] <= (int) $state['quantity_discount_tier_1_min_quantity']) {
-            $this->addError(
-                'data.quantity_discount_tier_2_min_quantity',
-                'Batas diskon kedua harus lebih besar daripada batas diskon pertama.',
-            );
-
-            return;
-        }
 
         foreach ($state as $key => $value) {
             Setting::set($key, $value);

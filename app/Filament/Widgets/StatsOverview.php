@@ -202,11 +202,10 @@ class StatsOverview extends Widget
             ->first();
 
         $userCounts = User::query()
-            ->selectRaw('COUNT(CASE WHEN role = ? THEN 1 END) AS mitra_count', [User::ROLE_MITRA])
-            ->selectRaw('COUNT(CASE WHEN role = ? THEN 1 END) AS reseller_count', [User::ROLE_RESELLER])
-            ->selectRaw('COUNT(CASE WHEN role = ? THEN 1 END) AS sub_agen_count', [User::ROLE_SUB_AGEN])
-            ->selectRaw('COUNT(CASE WHEN role = ? THEN 1 END) AS agen_count', [User::ROLE_AGEN])
             ->selectRaw('COUNT(CASE WHEN role = ? THEN 1 END) AS admin_count', [User::ROLE_ADMIN])
+            ->selectRaw('COUNT(CASE WHEN role = ? THEN 1 END) AS owner_count', [User::ROLE_OWNER])
+            ->selectRaw('COUNT(CASE WHEN role = ? THEN 1 END) AS pelanggan_count', [User::ROLE_PELANGGAN])
+            ->selectRaw('COUNT(CASE WHEN role = ? THEN 1 END) AS mitra_count', [User::ROLE_MITRA])
             ->first();
 
         $totalOmset = (float) $orderStats->collected_amount + (float) $orderStats->held_amount;
@@ -310,34 +309,28 @@ class StatsOverview extends Widget
             ],
             'userCards' => [
                 [
-                    'label' => 'Mitra',
-                    'value' => number_format((int) $userCounts->mitra_count, 0, ',', '.').' Pengguna',
-                    'description' => 'Akun mitra',
-                    'color' => 'sky',
-                ],
-                [
-                    'label' => 'Reseller',
-                    'value' => number_format((int) $userCounts->reseller_count, 0, ',', '.').' Pengguna',
-                    'description' => 'Akun reseller',
-                    'color' => 'cyan',
-                ],
-                [
-                    'label' => 'Sub Agen',
-                    'value' => number_format((int) $userCounts->sub_agen_count, 0, ',', '.').' Pengguna',
-                    'description' => 'Akun sub agen',
-                    'color' => 'violet',
-                ],
-                [
-                    'label' => 'Agen',
-                    'value' => number_format((int) $userCounts->agen_count, 0, ',', '.').' Pengguna',
-                    'description' => 'Akun agen',
-                    'color' => 'fuchsia',
-                ],
-                [
                     'label' => 'Admin',
                     'value' => number_format((int) $userCounts->admin_count, 0, ',', '.').' Akun',
                     'description' => 'Akun administrator',
                     'color' => 'gray',
+                ],
+                [
+                    'label' => 'Owner',
+                    'value' => number_format((int) $userCounts->owner_count, 0, ',', '.').' Akun',
+                    'description' => 'Akun pemilik toko',
+                    'color' => 'indigo',
+                ],
+                [
+                    'label' => 'Pelanggan',
+                    'value' => number_format((int) $userCounts->pelanggan_count, 0, ',', '.').' Pengguna',
+                    'description' => 'Akun pelanggan reguler',
+                    'color' => 'gray',
+                ],
+                [
+                    'label' => 'Mitra',
+                    'value' => number_format((int) $userCounts->mitra_count, 0, ',', '.').' Pengguna',
+                    'description' => 'Akun mitra',
+                    'color' => 'sky',
                 ],
             ],
         ];

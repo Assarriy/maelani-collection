@@ -19,6 +19,7 @@ class OrderItem extends Model
         'variant_info',
         'unit_price',
         'original_unit_price',
+        'price_tier',
         'minimum_dp_percentage',
         'quantity',
         'subtotal',
@@ -30,6 +31,7 @@ class OrderItem extends Model
         return [
             'unit_price' => 'decimal:2',
             'original_unit_price' => 'decimal:2',
+            'price_tier' => 'string',
             'minimum_dp_percentage' => 'decimal:2',
             'quantity' => 'integer',
             'subtotal' => 'decimal:2',

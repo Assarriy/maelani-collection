@@ -4,7 +4,9 @@
 --}}
 @php
     $eventDiscount = $product->getBestEventDiscount();
-    $publicPrice = $product->getPublicPrice();
+    $priceRange = $product->getPriceRangeForUser(auth()->user());
+    $publicPrice = $priceRange['min'];
+    $maximumPublicPrice = $priceRange['max'];
     $originalPrice = $product->base_price;
 @endphp
 
@@ -78,6 +80,9 @@
             <div class="flex items-baseline justify-between gap-1">
                 <span class="font-bold text-base text-[#344054]">
                     Rp {{ number_format($publicPrice, 0, ',', '.') }}
+                    @if($maximumPublicPrice > $publicPrice)
+                        - Rp {{ number_format($maximumPublicPrice, 0, ',', '.') }}
+                    @endif
                 </span>
                 @if($eventDiscount)
                     <span class="text-[9px] font-bold text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded whitespace-nowrap">

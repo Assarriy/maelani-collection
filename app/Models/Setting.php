@@ -9,13 +9,6 @@ class Setting extends Model
 {
     use HasFactory;
 
-    private const QUANTITY_DISCOUNT_DEFAULTS = [
-        'quantity_discount_tier_1_min_quantity' => '5',
-        'quantity_discount_tier_1_percentage' => '10',
-        'quantity_discount_tier_2_min_quantity' => '20',
-        'quantity_discount_tier_2_percentage' => '15',
-    ];
-
     protected $fillable = [
         'key',
         'value',
@@ -40,50 +33,6 @@ class Setting extends Model
             ['key' => $key],
             ['value' => $value]
         );
-    }
-
-    /**
-     * @return array<int, array{minimum_quantity: int, percentage: float}>
-     */
-    public static function getQuantityDiscountTiers(): array
-    {
-        $values = static::query()
-            ->whereIn('key', array_keys(self::QUANTITY_DISCOUNT_DEFAULTS))
-            ->pluck('value', 'key')
-            ->all();
-
-        return [
-            [
-                'minimum_quantity' => (int) ($values['quantity_discount_tier_1_min_quantity']
-                    ?? self::QUANTITY_DISCOUNT_DEFAULTS['quantity_discount_tier_1_min_quantity']),
-                'percentage' => (float) ($values['quantity_discount_tier_1_percentage']
-                    ?? self::QUANTITY_DISCOUNT_DEFAULTS['quantity_discount_tier_1_percentage']),
-            ],
-            [
-                'minimum_quantity' => (int) ($values['quantity_discount_tier_2_min_quantity']
-                    ?? self::QUANTITY_DISCOUNT_DEFAULTS['quantity_discount_tier_2_min_quantity']),
-                'percentage' => (float) ($values['quantity_discount_tier_2_percentage']
-                    ?? self::QUANTITY_DISCOUNT_DEFAULTS['quantity_discount_tier_2_percentage']),
-            ],
-        ];
-    }
-
-    public static function getQuantityDiscountPercentage(int $quantity): float
-    {
-        if ($quantity < 1) {
-            return 0.0;
-        }
-
-        $tiers = collect(self::getQuantityDiscountTiers())
-            ->sortByDesc('minimum_quantity');
-
-        foreach ($tiers as $tier) {
-            if ($quantity >= $tier['minimum_quantity']) {
-                return $tier['percentage'];
-            }
-        }
-
-        return 0.0;
     }
 
     /**

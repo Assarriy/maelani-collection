@@ -61,11 +61,11 @@
                                         <p class="text-[11px] text-gray-500 italic mt-0.5">Catatan: {{ $item->notes }}</p>
                                     @endif
                                     <p class="text-[11px] text-gray-500 mt-1">
-                                        Harga sebelum diskon pcs: Rp {{ number_format($item->public_unit_price, 0, ',', '.') }} &times; {{ $item->quantity }}
+                                        {{ $item->price_details['price_label'] }}: Rp {{ number_format($item->unit_price, 0, ',', '.') }} &times; {{ $item->quantity }}
                                     </p>
                                 </div>
                                 <p class="text-xs font-bold text-[#344054] shrink-0">
-                                    Rp {{ number_format($item->public_subtotal, 0, ',', '.') }}
+                                    Rp {{ number_format($item->subtotal, 0, ',', '.') }}
                                 </p>
                             </div>
                         @endforeach
@@ -87,19 +87,13 @@
                         Rincian & Checkout Pesanan
                     </h3>
 
-                    <!-- Quantity discount information -->
+                    <!-- Product-specific pricing information -->
                     <div class="p-3.5 rounded-2xl bg-[#F7F8FA] border border-[#E5E7EB]/60 flex items-center justify-between text-xs">
                         <div>
-                            <span class="text-gray-500">Jumlah pcs yang di-checkout:</span>
+                            <span class="text-gray-500">Total pcs yang di-checkout:</span>
                             <p class="font-bold text-[#344054]">{{ $quantity }} pcs</p>
                         </div>
-                        @if($discountPercentage > 0)
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white">
-                                Diskon {{ rtrim(rtrim(number_format($discountPercentage, 2, '.', ''), '0'), '.') }}%
-                            </span>
-                        @else
-                            <span class="text-[11px] text-gray-500">Harga normal</span>
-                        @endif
+                        <span class="text-[11px] text-gray-500">Grosir/Partai dihitung per produk</span>
                     </div>
 
                     <!-- Form Data Pengiriman -->
@@ -336,9 +330,9 @@
                                 <span>Subtotal Produk:</span>
                                 <span>Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                             </div>
-                            @if($discountPercentage > 0)
+                            @if($discountAmount > 0)
                                 <div class="flex justify-between text-emerald-700 font-semibold">
-                                    <span>Diskon {{ $quantity }} pcs ({{ rtrim(rtrim(number_format($discountPercentage, 2, '.', ''), '0'), '.') }}%):</span>
+                                    <span>Penghematan harga:</span>
                                     <span>- Rp {{ number_format($discountAmount, 0, ',', '.') }}</span>
                                 </div>
                             @endif

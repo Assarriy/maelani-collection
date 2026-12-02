@@ -20,7 +20,7 @@
 <body class="min-h-screen flex flex-col bg-[#F7F8FA] text-[#111827] font-sans antialiased selection:bg-[#C9A227]/20 selection:text-[#111827]">
 
     <div class="bg-[#111827] px-4 py-2 text-center text-[11px] font-medium text-white/90 sm:text-xs">
-        Koleksi Muslimah pilihan · Diskon otomatis berdasarkan jumlah pcs
+        Koleksi Muslimah pilihan · Best Price, Mitra, Grosir &amp; Partai
     </div>
 
     <!-- Main Navigation Bar -->
@@ -66,10 +66,8 @@
                             <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full mt-0.5
                                 {{ auth()->user()->role === 'admin' ? 'bg-purple-100 text-purple-700' : '' }}
                                 {{ auth()->user()->role === 'owner' ? 'bg-indigo-100 text-indigo-700' : '' }}
-                                {{ auth()->user()->role === 'agen' ? 'bg-emerald-100 text-emerald-800' : '' }}
-                                {{ auth()->user()->role === 'sub_agen' ? 'bg-blue-100 text-blue-800' : '' }}
-                                {{ auth()->user()->role === 'reseller' ? 'bg-amber-100 text-amber-800' : '' }}
-                                {{ auth()->user()->role === 'mitra' ? 'bg-gray-100 text-gray-700' : '' }}">
+                                {{ auth()->user()->role === 'mitra' ? 'bg-emerald-100 text-emerald-800' : '' }}
+                                {{ auth()->user()->role === 'pelanggan' ? 'bg-gray-100 text-gray-700' : '' }}">
                                 {{ auth()->user()->getRoleName() }}
                             </span>
                         </div>

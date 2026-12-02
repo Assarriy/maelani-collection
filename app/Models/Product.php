@@ -25,6 +25,9 @@ class Product extends Model
         'slug',
         'description',
         'base_price',
+        'mitra_price',
+        'wholesale_price',
+        'party_price',
         'weight_grams',
         'type',
         'pre_order_close_at',
@@ -36,6 +39,9 @@ class Product extends Model
     {
         return [
             'base_price' => 'decimal:2',
+            'mitra_price' => 'decimal:2',
+            'wholesale_price' => 'decimal:2',
+            'party_price' => 'decimal:2',
             'weight_grams' => 'integer',
             'is_active' => 'boolean',
             'pre_order_close_at' => 'datetime',
@@ -169,32 +175,95 @@ class Product extends Model
     }
 
     /**
-     * Calculate the public price for a product, including any active event discount.
+     * Resolve the unit price for a customer, quantity, and optional variant.
      *
-     * Quantity discounts are applied to the selected checkout as a whole,
-     * so account roles never change a product's unit price.
+     * @return array{unit_price: float, reference_price: float, price_tier: string, price_label: string}
      */
-    public function getPriceForUser(?User $user, ?ProductVariant $variant = null): float
+    public function getPriceQuote(?User $user, ?ProductVariant $variant = null, int $quantity = 1): array
     {
         $originalPrice = $this->getOriginalPrice($variant);
-        $finalPrice = $originalPrice;
-
         $eventDiscount = $this->getBestEventDiscount($variant);
-        if ($eventDiscount !== null) {
-            $finalPrice = min($finalPrice, $eventDiscount['price']);
+        $referencePrice = $eventDiscount['price'] ?? $originalPrice;
+        $eligiblePrices = ['best_price' => $originalPrice];
+
+        $mitraPrice = $variant?->mitra_price ?? $this->mitra_price;
+        $wholesalePrice = $variant?->wholesale_price ?? $this->wholesale_price;
+        $partyPrice = $variant?->party_price ?? $this->party_price;
+
+        if ($quantity < 5 && $user?->isMitra() && $mitraPrice !== null) {
+            $eligiblePrices['mitra'] = (float) $mitraPrice;
         }
 
-        return $finalPrice;
+        if ($quantity >= 5 && $wholesalePrice !== null) {
+            $eligiblePrices['wholesale'] = (float) $wholesalePrice;
+        }
+
+        if ($quantity >= 20 && $partyPrice !== null) {
+            $eligiblePrices['party'] = (float) $partyPrice;
+        }
+
+        if ($eventDiscount !== null) {
+            $eligiblePrices['event'] = $eventDiscount['price'];
+        }
+
+        asort($eligiblePrices, SORT_NUMERIC);
+        $priceTier = (string) array_key_first($eligiblePrices);
+        $unitPrice = (float) reset($eligiblePrices);
+
+        return [
+            'unit_price' => $unitPrice,
+            'reference_price' => $referencePrice,
+            'price_tier' => $priceTier,
+            'price_label' => self::getPriceTierLabel($priceTier),
+        ];
+    }
+
+    public function getPriceForUser(?User $user, ?ProductVariant $variant = null, int $quantity = 1): float
+    {
+        return $this->getPriceQuote($user, $variant, $quantity)['unit_price'];
+    }
+
+    public static function getPriceTierLabel(string $priceTier): string
+    {
+        return match ($priceTier) {
+            'mitra' => 'Harga Mitra',
+            'wholesale' => 'Harga Grosir',
+            'party' => 'Harga Partai',
+            'event' => 'Harga Event',
+            default => 'Best Price',
+        };
+    }
+
+    public function getPublicPrice(?ProductVariant $variant = null, int $quantity = 1): float
+    {
+        return $this->getPriceForUser(null, $variant, $quantity);
     }
 
     /**
-     * Harga publik untuk tampilan storefront (kartu produk & detail produk).
+     * Get the lowest and highest applicable prices across active variations.
      *
-     * Diskon jumlah pesanan baru dihitung saat checkout.
+     * @return array{min: float, max: float}
      */
-    public function getPublicPrice(?ProductVariant $variant = null): float
+    public function getPriceRangeForUser(?User $user, int $quantity = 1): array
     {
-        return $this->getPriceForUser(null, $variant);
+        $variants = $this->relationLoaded('variants')
+            ? $this->variants->where('is_active', true)
+            : $this->variants()->active()->get();
+
+        if ($variants->isEmpty()) {
+            $price = $this->getPriceForUser($user, quantity: $quantity);
+
+            return ['min' => $price, 'max' => $price];
+        }
+
+        $prices = $variants->map(
+            fn (ProductVariant $variant): float => $this->getPriceForUser($user, $variant, $quantity),
+        );
+
+        return [
+            'min' => (float) $prices->min(),
+            'max' => (float) $prices->max(),
+        ];
     }
 
     /**

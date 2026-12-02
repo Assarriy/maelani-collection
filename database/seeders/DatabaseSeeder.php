@@ -36,7 +36,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 3. Akun Pembeli untuk Setiap Level
+        // 3. Akun Pelanggan dan Mitra untuk uji coba lokal
         $buyers = [
             [
                 'name' => 'Siti Mitra',
@@ -46,25 +46,25 @@ class DatabaseSeeder extends Seeder
                 'role' => User::ROLE_MITRA,
             ],
             [
-                'name' => 'Rina Reseller',
+                'name' => 'Rina Pelanggan',
                 'email' => 'reseller@maelani.local',
                 'phone' => '081299990002',
                 'address' => 'Jl. Melati No. 8, Surabaya',
-                'role' => User::ROLE_RESELLER,
+                'role' => User::ROLE_PELANGGAN,
             ],
             [
-                'name' => 'Dewi Sub Agen',
+                'name' => 'Dewi Pelanggan',
                 'email' => 'subagen@maelani.local',
                 'phone' => '081299990003',
                 'address' => 'Jl. Cempaka No. 22, Semarang',
-                'role' => User::ROLE_SUB_AGEN,
+                'role' => User::ROLE_PELANGGAN,
             ],
             [
-                'name' => 'Aisyah Agen Utama',
+                'name' => 'Aisyah Pelanggan',
                 'email' => 'agen@maelani.local',
                 'phone' => '081299990004',
                 'address' => 'Jl. Kenanga No. 5, Yogyakarta',
-                'role' => User::ROLE_AGEN,
+                'role' => User::ROLE_PELANGGAN,
             ],
         ];
 

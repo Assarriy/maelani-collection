@@ -17,7 +17,7 @@ class ProductController extends Controller
         $relatedProducts = Product::active()
             ->where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
-            ->with(['category', 'primaryImage', 'events'])
+            ->with(['category', 'primaryImage', 'events', 'variants' => fn ($query) => $query->active()])
             ->take(4)
             ->get();
 

@@ -89,12 +89,17 @@
     $hasVariants = $product->variants->isNotEmpty();
     $variantsData = $product->variants->map(function ($variant) use ($product) {
         $eventDiscount = $product->getBestEventDiscount($variant);
+        $priceQuotes = collect([1, 5, 20])->mapWithKeys(fn (int $quantity) => [
+            $quantity => $product->getPriceQuote(auth()->user(), $variant, $quantity),
+        ]);
+
         return [
             'id' => $variant->id,
             'color' => trim((string) ($variant->color ?: 'Standar')),
             'size' => trim((string) ($variant->size ?: 'All Size')),
             'sku' => $variant->sku,
-            'price' => (float) $product->getPublicPrice($variant),
+            'price' => $priceQuotes[1]['unit_price'],
+            'price_quotes' => $priceQuotes,
             'original_price' => (float) $product->getOriginalPrice($variant),
             'stock' => (int) $variant->stock,
             'has_event_discount' => (bool) $eventDiscount,
@@ -108,8 +113,11 @@
     $hasMeaningfulColors = $uniqueColors->isNotEmpty() && !($uniqueColors->count() === 1 && in_array(strtolower($uniqueColors[0]), ['standar', '-', 'default', '']));
     $hasMeaningfulSizes = $uniqueSizes->isNotEmpty() && !($uniqueSizes->count() === 1 && in_array(strtolower($uniqueSizes[0]), ['all size', 'standar', '-', 'default', '']));
 
-    $minPrice = $variantsData->isNotEmpty() ? $variantsData->min('price') : (float) $product->getPublicPrice();
-    $maxPrice = $variantsData->isNotEmpty() ? $variantsData->max('price') : (float) $product->getPublicPrice();
+    $productPriceQuotes = collect([1, 5, 20])->mapWithKeys(fn (int $quantity) => [
+        $quantity => $product->getPriceQuote(auth()->user(), null, $quantity),
+    ]);
+    $minPrice = $variantsData->isNotEmpty() ? $variantsData->min('price') : $productPriceQuotes[1]['unit_price'];
+    $maxPrice = $variantsData->isNotEmpty() ? $variantsData->max('price') : $productPriceQuotes[1]['unit_price'];
     $hasPriceRange = $minPrice < $maxPrice;
 
     // Gambar Galeri Produk
@@ -304,19 +312,23 @@
                     </span>
 
                     <span id="displayOriginalPrice" class="text-sm text-gray-400 line-through {{ $eventDiscount ? '' : 'hidden' }}">
-                        Rp {{ number_format($product->base_price, 0, ',', '.') }}
+                        Rp {{ number_format($product->getOriginalPrice(), 0, ',', '.') }}
                     </span>
 
                     <span id="displayEventBadge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-orange-100 text-orange-800 {{ $eventDiscount ? '' : 'hidden' }}">
                         Event -{{ $eventDiscount['percent'] ?? 0 }}%
                     </span>
+                    <span id="displayPriceTier" class="px-2 py-0.5 rounded-md text-xs font-semibold bg-white text-gray-600 border border-gray-200">
+                        {{ $productPriceQuotes[1]['price_label'] }}
+                    </span>
                 </div>
 
-                @if(!$user && ! $eventDiscount)
-                    <p class="text-xs text-gray-500 pt-0.5">
-                        💡 <em><a href="{{ route('login') }}" class="font-bold text-[#344054] underline">Masuk</a> atau <a href="{{ route('register') }}" class="font-bold text-[#344054] underline">Daftar Akun</a> untuk mendapatkan harga kemitraan khusus Reseller, Sub Agen, atau Agen.</em>
-                    </p>
-                @endif
+                <p class="text-xs text-gray-500 pt-0.5">
+                    Mitra mendapat harga khusus. Grosir berlaku mulai 5 pcs dan Partai mulai 20 pcs untuk produk ini.
+                    @guest
+                        <a href="{{ route('login') }}" class="font-bold text-[#344054] underline">Masuk</a> untuk melihat harga Mitra.
+                    @endguest
+                </p>
             </div>
 
             <!-- Form Pemesanan & Tambah ke Keranjang -->
@@ -529,7 +541,13 @@
                         <div class="p-3">
                             <p class="text-[10px] text-gray-400 uppercase font-semibold">{{ $rel->category?->name }}</p>
                             <h4 class="font-bold text-xs text-gray-900 group-hover:text-[#344054] transition truncate mt-0.5">{{ $rel->name }}</h4>
-                            <p class="font-bold text-xs text-[#344054] mt-1">Rp {{ number_format($rel->getPublicPrice(), 0, ',', '.') }}</p>
+                            @php($relatedPriceRange = $rel->getPriceRangeForUser(auth()->user()))
+                            <p class="font-bold text-xs text-[#344054] mt-1">
+                                Rp {{ number_format($relatedPriceRange['min'], 0, ',', '.') }}
+                                @if($relatedPriceRange['max'] > $relatedPriceRange['min'])
+                                    - Rp {{ number_format($relatedPriceRange['max'], 0, ',', '.') }}
+                                @endif
+                            </p>
                         </div>
                     </a>
                 @endforeach
@@ -542,6 +560,7 @@
 <script>
     // Data variasi dari backend
     const productVariants = @json($variantsData);
+    const productPriceQuotes = @json($productPriceQuotes);
     const productType = @json($product->type);
     const isPreOrderClosed = @json($product->isPreOrderClosed());
     const productImages = @json($imageUrls);
@@ -552,6 +571,12 @@
 
     // Inisialisasi pilihan variasi awal
     document.addEventListener('DOMContentLoaded', function () {
+        const quantityInput = document.getElementById('quantityInput');
+        if (quantityInput) {
+            quantityInput.addEventListener('input', updateVariantDetails);
+            quantityInput.addEventListener('change', updateVariantDetails);
+        }
+
         if (!productVariants || productVariants.length === 0) return;
 
         // Pilih warna pertama sebagai default
@@ -734,6 +759,12 @@
         const priceEl = document.getElementById('displayPrice');
         const origPriceEl = document.getElementById('displayOriginalPrice');
         const eventBadge = document.getElementById('displayEventBadge');
+        const priceTierEl = document.getElementById('displayPriceTier');
+        const quantity = Math.max(1, parseInt(document.getElementById('quantityInput')?.value || '1', 10));
+        const quantityTier = quantity >= 20 ? 20 : quantity >= 5 ? 5 : 1;
+        const priceQuote = variant
+            ? variant.price_quotes[quantityTier]
+            : productPriceQuotes[quantityTier];
         const stockCountText = document.getElementById('stockCountText');
         const stockStatusBadge = document.getElementById('stockStatusBadge');
         const addToCartBtn = document.getElementById('addToCartButton');
@@ -743,6 +774,10 @@
 
         if (!variant) {
             if (hiddenInput) hiddenInput.value = '';
+            if (productVariants.length === 0 && priceQuote) {
+                if (priceEl) priceEl.textContent = 'Rp ' + Math.round(priceQuote.unit_price).toLocaleString('id-ID');
+                if (priceTierEl) priceTierEl.textContent = priceQuote.price_label;
+            }
             if (productVariants.length > 0) {
                 if (addToCartBtn) addToCartBtn.disabled = true;
                 if (buyNowBtn) buyNowBtn.disabled = true;
@@ -755,7 +790,11 @@
 
         // 2. Update Harga
         if (priceEl) {
-            priceEl.textContent = 'Rp ' + Math.round(variant.price).toLocaleString('id-ID');
+            priceEl.textContent = 'Rp ' + Math.round(priceQuote.unit_price).toLocaleString('id-ID');
+        }
+
+        if (priceTierEl) {
+            priceTierEl.textContent = priceQuote.price_label;
         }
 
         if (origPriceEl) {
@@ -778,7 +817,7 @@
 
         // 3. Catatan perbedaan harga variasi bila ada
         if (sizePriceNote) {
-            sizePriceNote.textContent = 'Rp ' + Math.round(variant.price).toLocaleString('id-ID');
+            sizePriceNote.textContent = 'Rp ' + Math.round(priceQuote.unit_price).toLocaleString('id-ID');
         }
 
         // 4. Update Stok & Tombol Beli
@@ -824,6 +863,7 @@
         if (!input) return;
         const current = parseInt(input.value) || 1;
         input.value = current + 1;
+        updateVariantDetails();
     }
 
     function decrementQty() {
@@ -832,6 +872,7 @@
         const current = parseInt(input.value) || 1;
         if (current > 1) {
             input.value = current - 1;
+            updateVariantDetails();
         }
     }
 

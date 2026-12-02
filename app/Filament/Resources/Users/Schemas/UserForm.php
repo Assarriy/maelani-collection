@@ -46,15 +46,13 @@ class UserForm
                             ->options([
                                 User::ROLE_ADMIN => '👑 Administrator (Akses Penuh)',
                                 User::ROLE_OWNER => '👁 Owner (Akses Pantau / Read-Only)',
+                                User::ROLE_PELANGGAN => 'Pelanggan',
                                 User::ROLE_MITRA => 'Mitra',
-                                User::ROLE_RESELLER => 'Reseller',
-                                User::ROLE_SUB_AGEN => 'Sub Agen',
-                                User::ROLE_AGEN => 'Agen',
                             ])
-                            ->default(User::ROLE_MITRA)
+                            ->default(User::ROLE_PELANGGAN)
                             ->required()
                             ->columnSpanFull()
-                            ->helperText('Tipe akun tidak memengaruhi diskon. Owner hanya dapat melihat data dan tidak dapat mengubahnya.'),
+                            ->helperText('Pilih Mitra hanya untuk akun yang telah disetujui admin. Owner hanya dapat melihat data.'),
 
                         TextInput::make('address')
                             ->label('Kota / Wilayah')

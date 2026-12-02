@@ -38,7 +38,7 @@
             </h1>
             <p class="text-gray-600 text-sm sm:text-base leading-relaxed max-w-xl mx-auto">
                 Akun <strong class="text-[#344054]">admin</strong> bertugas mengelola toko dan pesanan.
-                Halaman checkout hanya untuk <strong>Mitra</strong>, <strong>Reseller</strong>, dan <strong>Agen</strong>.
+                Halaman checkout hanya untuk <strong>Pelanggan</strong> dan <strong>Mitra</strong>.
             </p>
         </div>
 
@@ -98,7 +98,7 @@
 
         <!-- Footer hint -->
         <p class="text-center text-xs text-gray-400 mt-10 italic">
-            Ingin belanja? Logout dulu, lalu masuk dengan akun Mitra / Reseller / Agen.
+            Ingin belanja? Logout dulu, lalu masuk dengan akun Pelanggan atau Mitra.
         </p>
 
     </div>

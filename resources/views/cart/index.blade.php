@@ -52,8 +52,15 @@
 
                     <div class="divide-y divide-gray-100">
                         @foreach($cartItems as $item)
+                            @php
+                                $quantityPriceQuotes = collect([1, 5, 20])->mapWithKeys(fn (int $quantity) => [
+                                    $quantity => $item->product?->getPriceQuote($item->user, $item->productVariant, $quantity)
+                                        ?? $item->price_details,
+                                ]);
+                            @endphp
                             <div class="p-4 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-center justify-between transition-colors"
-                                 data-cart-item="{{ $item->id }}" data-item-subtotal="{{ $item->public_subtotal }}">
+                                 data-cart-item="{{ $item->id }}" data-product-id="{{ $item->product_id }}"
+                                 data-price-quotes='@json($quantityPriceQuotes)' data-item-subtotal="{{ $item->subtotal }}">
 
                                 <!-- Foto & Info Produk -->
                                 <div class="flex items-start gap-3 min-w-0">
@@ -88,22 +95,18 @@
 
                                 <!-- Qty & Subtotal -->
                                 <div class="flex flex-wrap sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-gray-100">
-                                    @php
-                                        $itemEventDiscount = $item->product?->getBestEventDiscount($item->productVariant);
-                                        $itemOriginalPrice = $item->product?->getOriginalPrice($item->productVariant) ?? 0;
-                                    @endphp
                                     <div class="text-right">
-                                        <p class="text-[11px] text-gray-400">Harga Satuan:</p>
-                                        @if($itemEventDiscount)
-                                            <span class="text-[11px] text-gray-400 line-through">Rp {{ number_format($itemOriginalPrice, 0, ',', '.') }}</span>
+                                        <p class="text-[11px] text-gray-400" data-item-price-label>{{ $item->price_details['price_label'] }}:</p>
+                                        @if($item->price_details['reference_price'] > $item->unit_price)
+                                            <span class="text-[11px] text-gray-400 line-through">Rp {{ number_format($item->price_details['reference_price'], 0, ',', '.') }}</span>
                                         @endif
-                                        <p class="text-xs font-semibold text-gray-700">Rp {{ number_format($item->public_unit_price, 0, ',', '.') }}</p>
+                                        <p class="text-xs font-semibold text-gray-700" data-item-unit-price>Rp {{ number_format($item->unit_price, 0, ',', '.') }}</p>
                                     </div>
 
                                     <!-- Form Ubah Qty -->
                                     <form action="{{ route('cart.update', $item->id) }}" method="POST"
                                           class="flex items-center border border-gray-200 rounded-xl bg-white p-0.5"
-                                          data-quantity-form data-unit-price="{{ $item->public_unit_price }}">
+                                          data-quantity-form data-unit-price="{{ $item->unit_price }}">
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="quantity" value="{{ $item->quantity }}" data-quantity-input>
@@ -120,7 +123,7 @@
 
                                     <div class="text-right">
                                         <p class="text-[10px] text-gray-400">Subtotal:</p>
-                                        <p class="text-sm font-bold text-[#344054]" data-item-subtotal-label>Rp {{ number_format($item->public_subtotal, 0, ',', '.') }}</p>
+                                        <p class="text-sm font-bold text-[#344054]" data-item-subtotal-label>Rp {{ number_format($item->subtotal, 0, ',', '.') }}</p>
                                     </div>
 
                                     <!-- Tombol Hapus -->
@@ -162,9 +165,9 @@
 
                     <!-- Harga akhir dihitung di halaman pengiriman -->
                     <div class="p-3.5 rounded-2xl bg-[#F7F8FA] border border-[#E5E7EB]/60 text-xs">
-                        <p class="font-bold text-[#344054]">Harga akhir dihitung saat checkout</p>
+                        <p class="font-bold text-[#344054]">Harga sudah menyesuaikan jumlah per produk</p>
                         <p class="mt-0.5 text-[11px] text-gray-500 leading-relaxed">
-                            Harga di atas adalah harga dasar produk. Diskon kemitraan dan ongkir dihitung di halaman pengiriman.
+                            Grosir mulai 5 pcs dan Partai mulai 20 pcs untuk produk yang sama. Ongkir dihitung di halaman pengiriman.
                         </p>
                     </div>
 
@@ -179,7 +182,7 @@
                         </div>
 
                         <p class="text-[11px] text-gray-400 leading-relaxed pt-1">
-                            Ongkos kirim dan diskon akhir dihitung di halaman pengiriman berikutnya.
+                            Harga Mitra dan harga jumlah besar sudah diterapkan untuk produk yang dipilih.
                         </p>
 
                         <div class="flex justify-between text-sm font-bold text-gray-900 pt-2 border-t border-gray-100">
@@ -302,6 +305,7 @@
                                         if (pendingQuantity === null) {
                                             quantityForm.querySelector('[data-quantity-input]').value = result.quantity;
                                             quantityForm.querySelector('[data-quantity-value]').textContent = result.quantity;
+                                            quantityForm.dataset.unitPrice = result.unit_price;
                                             cartItem.dataset.itemSubtotal = result.subtotal;
                                             cartItem.querySelector('[data-item-subtotal-label]').textContent = formatRupiah(result.subtotal);
                                             updateSummary();
@@ -329,10 +333,33 @@
 
                 const updateSummary = () => {
                     const selected = itemCheckboxes.filter((checkbox) => checkbox.checked);
+                    const selectedQuantitiesByProduct = new Map();
+                    selected.forEach((checkbox) => {
+                        const item = checkbox.closest('[data-cart-item]');
+                        const quantity = Number(item?.querySelector('[data-quantity-input]')?.value || 0);
+                        const productId = item?.dataset.productId;
+                        if (productId) {
+                            selectedQuantitiesByProduct.set(productId, (selectedQuantitiesByProduct.get(productId) || 0) + quantity);
+                        }
+                    });
+
                     const subtotal = selected.reduce((sum, checkbox) => {
                         const item = checkbox.closest('[data-cart-item]');
+                        if (! item) return sum;
 
-                        return sum + Number(item ? item.dataset.itemSubtotal : 0);
+                        const quantity = Number(item.querySelector('[data-quantity-input]')?.value || 0);
+                        const totalProductQuantity = selectedQuantitiesByProduct.get(item.dataset.productId) || quantity;
+                        const tier = totalProductQuantity >= 20 ? 20 : totalProductQuantity >= 5 ? 5 : 1;
+                        const quote = JSON.parse(item.dataset.priceQuotes)[tier];
+                        const lineSubtotal = quote.unit_price * quantity;
+
+                        item.dataset.itemSubtotal = lineSubtotal;
+                        item.querySelector('[data-item-price-label]').textContent = quote.price_label + ':';
+                        item.querySelector('[data-item-unit-price]').textContent = formatRupiah(quote.unit_price);
+                        item.querySelector('[data-item-subtotal-label]').textContent = formatRupiah(lineSubtotal);
+                        item.querySelector('[data-quantity-form]').dataset.unitPrice = quote.unit_price;
+
+                        return sum + lineSubtotal;
                     }, 0);
 
                     countLabel.textContent = selected.length + ' item';

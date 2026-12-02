@@ -28,11 +28,12 @@ class CartController extends Controller
     {
         $user = auth()->user();
         $cartItems = $user->cartItems()
-            ->with(['product.images', 'product.events', 'productVariant'])
+            ->with(['product.images', 'product.events', 'productVariant', 'user'])
             ->get();
+        $this->applyPricingQuantity($cartItems);
 
-        // Diskon jumlah pesanan baru dihitung untuk produk yang dipilih saat checkout.
-        $publicSubtotal = (float) $cartItems->sum(fn (CartItem $item) => $item->public_subtotal);
+        // Harga ditentukan per produk, berdasarkan akun dan jumlah seluruh variasinya.
+        $publicSubtotal = (float) $cartItems->sum(fn (CartItem $item) => $item->subtotal);
 
         $hasPreOrder = $cartItems->contains(fn ($item) => $item->product && $item->product->type === Product::TYPE_PRE_ORDER);
 
@@ -43,6 +44,20 @@ class CartController extends Controller
             'shippingEnabled' => $shippingClient->isConfigured(),
             'couriers' => RajaOngkirClient::ALL_COURIERS,
         ]);
+    }
+
+    /**
+     * Apply each product's total quantity across its selected cart variants.
+     */
+    private function applyPricingQuantity(Collection $cartItems): void
+    {
+        $quantitiesByProduct = $cartItems
+            ->groupBy('product_id')
+            ->map(fn (Collection $items): int => (int) $items->sum('quantity'));
+
+        foreach ($cartItems as $cartItem) {
+            $cartItem->setAttribute('pricing_quantity', $quantitiesByProduct[$cartItem->product_id] ?? $cartItem->quantity);
+        }
     }
 
     /**
@@ -60,7 +75,7 @@ class CartController extends Controller
         }
 
         $cartItems = $user->cartItems()
-            ->with(['product.images', 'product.events', 'productVariant'])
+            ->with(['product.images', 'product.events', 'productVariant', 'user'])
             ->get();
 
         if ($cartItems->isEmpty()) {
@@ -77,6 +92,7 @@ class CartController extends Controller
         $selectedItems = $selectedIds->isEmpty()
             ? $cartItems
             : $cartItems->whereIn('id', $selectedIds)->values();
+        $this->applyPricingQuantity($selectedItems);
 
         if ($selectedItems->isEmpty()) {
             return redirect()->route('cart.index')
@@ -85,10 +101,7 @@ class CartController extends Controller
 
         $quantity = (int) $selectedItems->sum('quantity');
         $subtotal = (int) $selectedItems->sum(fn (CartItem $item) => $item->public_subtotal);
-        $discountPercentage = Setting::getQuantityDiscountPercentage($quantity);
-        $total = (int) $selectedItems->sum(
-            fn (CartItem $item) => round($item->public_unit_price * (1 - ($discountPercentage / 100)), 0) * $item->quantity
-        );
+        $total = (int) $selectedItems->sum(fn (CartItem $item) => round($item->unit_price) * $item->quantity);
         $discountAmount = max($subtotal - $total, 0);
 
         $hasPreOrder = $selectedItems->contains(fn ($item) => $item->product && $item->product->type === Product::TYPE_PRE_ORDER);
@@ -99,7 +112,6 @@ class CartController extends Controller
             'user' => $user,
             'subtotal' => $subtotal,
             'quantity' => $quantity,
-            'discountPercentage' => $discountPercentage,
             'discountAmount' => $discountAmount,
             'total' => $total,
             'hasPreOrder' => $hasPreOrder,
@@ -243,12 +255,18 @@ class CartController extends Controller
         $item->update(['quantity' => $validated['quantity']]);
 
         if ($request->expectsJson()) {
-            $item->load(['product.events', 'productVariant']);
+            $item->load(['product.events', 'productVariant', 'user']);
+            $pricingQuantity = (int) $item->user->cartItems()
+                ->where('product_id', $item->product_id)
+                ->sum('quantity');
+            $priceDetails = $item->product?->getPriceQuote($item->user, $item->productVariant, $pricingQuantity);
+            $unitPrice = (float) ($priceDetails['unit_price'] ?? 0);
 
             return response()->json([
                 'message' => 'Jumlah pesanan berhasil diperbarui.',
                 'quantity' => $item->quantity,
-                'subtotal' => $item->public_subtotal,
+                'unit_price' => $unitPrice,
+                'subtotal' => $unitPrice * $item->quantity,
             ]);
         }
 
@@ -294,7 +312,7 @@ class CartController extends Controller
         }
 
         $cartItems = $user->cartItems()
-            ->with(['product', 'product.events', 'productVariant'])
+            ->with(['product', 'product.events', 'productVariant', 'user'])
             ->get();
 
         if ($cartItems->isEmpty()) {
@@ -380,6 +398,7 @@ class CartController extends Controller
 
         if ($selectedIds->isNotEmpty()) {
             $cartItems = $cartItems->whereIn('id', $selectedIds)->values();
+            $this->applyPricingQuantity($cartItems);
 
             if ($cartItems->isEmpty()) {
                 return redirect()->route('cart.index')
@@ -395,6 +414,7 @@ class CartController extends Controller
         // Cek apakah ada produk pre-order
         $hasPreOrder = $cartItems->contains(fn ($item) => $item->product && $item->product->type === Product::TYPE_PRE_ORDER);
         $orderType = $hasPreOrder ? Order::TYPE_PRE_ORDER : Order::TYPE_READY_STOCK;
+        $this->applyPricingQuantity($cartItems);
 
         // Pastikan stok ready stock mencukupi sebelum pesanan dibuat
         $insufficientItem = $this->findInsufficientStockItem($cartItems);
@@ -404,21 +424,22 @@ class CartController extends Controller
                 ->with('error', 'Stok "'.$insufficientItem->product->name.'" ('.$insufficientItem->productVariant->variant_label.') hanya tersisa '.$insufficientItem->productVariant->stock.' pcs. Silakan kurangi jumlah pesanan Anda.');
         }
 
-        // Hitung total dan diskon
-        $quantity = (int) $cartItems->sum('quantity');
-        $discountPercentage = Setting::getQuantityDiscountPercentage($quantity);
+        // Harga ditentukan dari total kuantitas produk yang dipilih, termasuk variasinya.
         $subtotal = 0;
         $total = 0;
         $pricedItems = [];
 
         foreach ($cartItems as $item) {
-            $unitPrice = (int) round($item->public_unit_price * (1 - ($discountPercentage / 100)), 0);
+            $priceDetails = $item->price_details;
+            $unitPrice = (int) round($priceDetails['unit_price']);
             $lineSubtotal = $unitPrice * $item->quantity;
 
             $subtotal += $item->public_subtotal;
             $total += $lineSubtotal;
             $pricedItems[$item->id] = [
                 'unit_price' => $unitPrice,
+                'reference_price' => $priceDetails['reference_price'],
+                'price_tier' => $priceDetails['price_tier'],
                 'subtotal' => $lineSubtotal,
             ];
         }
@@ -439,7 +460,7 @@ class CartController extends Controller
         $districtId = isset($validated['district_id']) ? (int) $validated['district_id'] : null;
         $subdistrictId = isset($validated['subdistrict_id']) ? (int) $validated['subdistrict_id'] : null;
 
-        $order = DB::transaction(function () use ($user, $validated, $orderType, $subtotal, $discountPercentage, $discountAmount, $total, $cartItems, $pricedItems, $destinations, $customerAddress, $shippingCost, $districtId, $subdistrictId, $isDropship, $dropshipFee) {
+        $order = DB::transaction(function () use ($user, $validated, $orderType, $subtotal, $discountAmount, $total, $cartItems, $pricedItems, $destinations, $customerAddress, $shippingCost, $districtId, $subdistrictId, $isDropship, $dropshipFee) {
             $order = Order::create([
                 'is_dropship' => $isDropship,
                 'dropshipper_name' => $isDropship ? $validated['dropshipper_name'] ?? null : null,
@@ -454,7 +475,7 @@ class CartController extends Controller
                 'type' => $orderType,
                 'status' => Order::STATUS_PENDING,
                 'subtotal' => $subtotal,
-                'discount_percentage' => $discountPercentage,
+                'discount_percentage' => 0,
                 'discount_amount' => $discountAmount,
                 'total' => $total,
                 'dp_amount' => 0,
@@ -480,7 +501,8 @@ class CartController extends Controller
                     'product_name' => $cItem->product?->name ?? 'Produk',
                     'variant_info' => $variantLabel,
                     'unit_price' => $pricedItems[$cItem->id]['unit_price'],
-                    'original_unit_price' => $cItem->public_unit_price,
+                    'original_unit_price' => $pricedItems[$cItem->id]['reference_price'],
+                    'price_tier' => $pricedItems[$cItem->id]['price_tier'],
                     'minimum_dp_percentage' => $cItem->product?->type === Product::TYPE_PRE_ORDER
                         ? $cItem->product->minimum_dp_percentage
                         : null,
@@ -739,9 +761,8 @@ class CartController extends Controller
         $lines[] = '';
         $lines[] = '💰 *Rincian Pembayaran:*';
         $lines[] = 'Subtotal Produk: Rp '.number_format((float) $order->subtotal, 0, ',', '.');
-        if ($order->discount_percentage > 0) {
-            $quantity = (int) $order->items->sum('quantity');
-            $lines[] = "Diskon {$quantity} pcs ({$order->discount_percentage}%): -Rp ".number_format((float) $order->discount_amount, 0, ',', '.');
+        if ($order->discount_amount > 0) {
+            $lines[] = 'Penghematan harga produk: -Rp '.number_format((float) $order->discount_amount, 0, ',', '.');
         }
         $lines[] = 'Total Produk: Rp '.number_format((float) $order->total, 0, ',', '.');
 

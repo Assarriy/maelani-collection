@@ -58,13 +58,13 @@ class AuthController extends Controller
             'phone' => $validated['phone'],
             'address' => $validated['address'] ?? null,
             'address_detail' => $validated['address_detail'] ?? null,
-            'role' => User::ROLE_MITRA, // Default pendaftar adalah Mitra.
+            'role' => User::ROLE_PELANGGAN,
         ]);
 
         Auth::login($user);
 
         return redirect()->route('home')
-            ->with('success', 'Pendaftaran akun Mitra berhasil! Selamat berbelanja di Maelani Collection.');
+            ->with('success', 'Pendaftaran akun berhasil! Selamat berbelanja di Maelani Collection.');
     }
 
     public function logout(Request $request): RedirectResponse

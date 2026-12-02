@@ -47,10 +47,9 @@ class StatsOverviewTest extends TestCase
         Product::factory()->count(2)->create(['type' => Product::TYPE_READY_STOCK]);
         Product::factory()->count(3)->create(['type' => Product::TYPE_PRE_ORDER]);
         User::factory()->count(2)->create(['role' => User::ROLE_MITRA]);
-        User::factory()->count(3)->create(['role' => User::ROLE_RESELLER]);
-        User::factory()->count(4)->create(['role' => User::ROLE_SUB_AGEN]);
-        User::factory()->count(5)->create(['role' => User::ROLE_AGEN]);
+        User::factory()->count(12)->create(['role' => User::ROLE_PELANGGAN]);
         User::factory()->create(['role' => User::ROLE_ADMIN]);
+        User::factory()->count(2)->create(['role' => User::ROLE_OWNER]);
 
         Livewire::actingAs($admin)
             ->test(StatsOverview::class)
@@ -69,13 +68,12 @@ class StatsOverviewTest extends TestCase
             ->assertSee('Produk Pre-Order')
             ->assertSee('3 Produk')
             ->assertSee('Mitra')
-            ->assertSee('3 Pengguna')
-            ->assertSee('Reseller')
-            ->assertSee('Sub Agen')
-            ->assertSee('4 Pengguna')
-            ->assertSee('Agen')
-            ->assertSee('5 Pengguna')
+            ->assertSee('2 Pengguna')
+            ->assertSee('Pelanggan')
+            ->assertSee('12 Pengguna')
             ->assertSee('Admin')
+            ->assertSee('2 Akun')
+            ->assertSee('Owner')
             ->assertSee('2 Akun')
             ->assertSee('Periode Transaksi')
             ->assertSee('Per Bulan')

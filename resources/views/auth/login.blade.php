@@ -7,7 +7,7 @@
         <div class="text-center mb-8">
             <img src="{{ asset('images/logo.png') }}" alt="Logo Maelani Collection" class="h-20 w-20 object-contain mx-auto mb-3">
             <h2 class="font-serif text-xl sm:text-2xl font-bold text-gray-900">Selamat Datang Kembali</h2>
-            <p class="text-xs text-gray-500 mt-1">Masuk untuk mengakses keranjang dan diskon berdasarkan jumlah pcs pesanan</p>
+            <p class="text-xs text-gray-500 mt-1">Masuk untuk mengakses keranjang dan harga khusus akun Mitra</p>
         </div>
 
         <form method="POST" action="{{ route('login.post') }}" class="space-y-4">

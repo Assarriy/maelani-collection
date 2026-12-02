@@ -100,7 +100,7 @@ class PreOrderMinimumDpTest extends TestCase
     public function test_checkout_snapshots_original_price_and_minimum_dp_percentage_for_preorder_items(): void
     {
         $agent = User::factory()->create([
-            'role' => User::ROLE_AGEN,
+            'role' => User::ROLE_PELANGGAN,
             'phone' => '081234567890',
         ]);
         $product = Product::factory()->create([
@@ -138,7 +138,7 @@ class PreOrderMinimumDpTest extends TestCase
 
     public function test_invoice_displays_original_item_prices_discount_and_minimum_dp_for_each_preorder_item(): void
     {
-        $buyer = User::factory()->create(['role' => User::ROLE_AGEN]);
+        $buyer = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
         $order = Order::factory()->for($buyer)->create([
             'order_number' => 'RGL-INVOICE-DP-001',
             'type' => Order::TYPE_PRE_ORDER,

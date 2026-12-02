@@ -12,7 +12,7 @@
                         Koleksi muslimah untuk tampilan yang sederhana dan elegan.
                     </h1>
                     <p class="mt-5 max-w-xl text-sm leading-7 text-[#667085] sm:text-base">
-                        Pilih busana, mukena, dan aksesoris favorit dengan harga yang jelas, variasi lengkap, serta diskon otomatis sesuai jumlah pcs.
+                        Pilih koleksi favorit dengan harga yang jelas, variasi lengkap, dan harga khusus sesuai akun serta jumlah pembelian.
                     </p>
                     <div class="mt-7 flex flex-wrap gap-3">
                         <a href="{{ route('catalog.index') }}" class="inline-flex h-11 items-center rounded-lg bg-[#111827] px-5 text-sm font-bold text-white transition hover:bg-[#C9A227] hover:text-[#111827]">
@@ -123,7 +123,8 @@
             @forelse($products as $product)
                 @php
                     $eventDiscount = $product->getBestEventDiscount();
-                    $publicPrice = $product->getPublicPrice();
+                    $minimumStorefrontPrice = $product->storefront_price_min;
+                    $maximumStorefrontPrice = $product->storefront_price_max;
                     $originalPrice = $product->base_price;
                 @endphp
 
@@ -166,7 +167,7 @@
                                     </span>
                                 </div>
                             @elseif($eventDiscount)
-                                <!-- Badge diskon event; diskon jumlah pesanan dihitung saat checkout. -->
+                                <!-- Badge promo event -->
                                 <div class="absolute top-2.5 right-2.5">
                                     <span class="px-2 py-1 rounded-full text-[10px] font-bold bg-orange-500 text-white shadow-xs">
                                         EVENT -{{ $eventDiscount['percent'] }}%
@@ -202,7 +203,7 @@
                                 </span>
                                 <div class="flex items-baseline justify-between gap-1">
                                     <span class="font-bold text-base text-[#344054]">
-                                        Rp {{ number_format($publicPrice, 0, ',', '.') }}
+                                        Rp {{ number_format($minimumStorefrontPrice, 0, ',', '.') }}
                                     </span>
                                     <span class="text-[9px] font-bold text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded whitespace-nowrap">
                                         Harga Event
@@ -210,7 +211,10 @@
                                 </div>
                             @else
                                 <span class="font-bold text-base text-[#344054]">
-                                    Rp {{ number_format($originalPrice, 0, ',', '.') }}
+                                    Rp {{ number_format($minimumStorefrontPrice, 0, ',', '.') }}
+                                    @if($maximumStorefrontPrice > $minimumStorefrontPrice)
+                                        - Rp {{ number_format($maximumStorefrontPrice, 0, ',', '.') }}
+                                    @endif
                                 </span>
                             @endif
                         </div>

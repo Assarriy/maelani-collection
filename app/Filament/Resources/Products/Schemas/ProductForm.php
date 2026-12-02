@@ -10,6 +10,7 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
@@ -68,25 +69,37 @@ class ProductForm
                                     ->maxValue(100)
                                     ->visible(fn ($get) => $get('type') === Product::TYPE_PRE_ORDER)
                                     ->required(fn ($get) => $get('type') === Product::TYPE_PRE_ORDER),
-                                TextInput::make('base_price')
-                                    ->label('Harga Dasar Normal (Mitra)')
-                                    ->helperText('Harga retail sebelum diskon jumlah pesanan')
-                                    ->required()
-                                    ->numeric()
-                                    ->prefix('Rp')
-                                    ->minValue(0),
-                                TextInput::make('weight_grams')
-                                    ->label('Berat per Pcs')
-                                    ->helperText('Dipakai menghitung estimasi ongkir saat checkout')
-                                    ->default(300)
-                                    ->required()
-                                    ->numeric()
-                                    ->suffix('gram')
-                                    ->minValue(1),
                                 Toggle::make('is_active')
                                     ->label('Tampilkan di Website')
                                     ->default(true),
                             ])->columns(2),
+
+                        Tab::make('Harga Produk')
+                            ->icon('heroicon-o-tag')
+                            ->schema([
+                                Section::make('Harga Produk')
+                                    ->description('Best Price cadangan digunakan untuk produk tanpa variasi. Harga tiap tingkat dapat diatur terpisah pada setiap variasi.')
+                                    ->schema([
+                                        TextInput::make('base_price')
+                                            ->label('Best Price Default / Tanpa Variasi')
+                                            ->helperText('Harga cadangan jika produk tidak memiliki variasi atau harga variasi belum ditentukan.')
+                                            ->required()
+                                            ->numeric()
+                                            ->prefix('Rp')
+                                            ->minValue(1)
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('weight_grams')
+                                            ->label('Berat per Pcs')
+                                            ->helperText('Dipakai menghitung estimasi ongkir saat checkout.')
+                                            ->default(300)
+                                            ->required()
+                                            ->numeric()
+                                            ->suffix('gram')
+                                            ->minValue(1)
+                                            ->columnSpanFull(),
+                                    ])->columns(2),
+                            ]),
 
                         Tab::make('Deskripsi')
                             ->icon('heroicon-o-document-text')
@@ -144,12 +157,40 @@ class ProductForm
                                             ->label('Ukuran')
                                             ->placeholder('misal: S, M, L, XL, Jumbo')
                                             ->required(),
-                                        TextInput::make('price')
-                                            ->label('Harga Khusus Ukuran Ini')
-                                            ->helperText('Kosongkan jika mengikuti harga dasar produk')
-                                            ->numeric()
-                                            ->prefix('Rp')
-                                            ->nullable(),
+                                        Section::make('Pengaturan Harga Variasi')
+                                            ->description('Atur harga untuk warna dan ukuran ini saja.')
+                                            ->schema([
+                                                TextInput::make('price')
+                                                    ->label('Best Price / Harga Normal')
+                                                    ->helperText('Kosongkan untuk memakai Best Price Default.')
+                                                    ->numeric()
+                                                    ->prefix('Rp')
+                                                    ->nullable()
+                                                    ->minValue(1),
+                                                TextInput::make('mitra_price')
+                                                    ->label('Harga Mitra')
+                                                    ->helperText('Kosongkan untuk memakai Best Price variasi.')
+                                                    ->numeric()
+                                                    ->prefix('Rp')
+                                                    ->nullable()
+                                                    ->minValue(1),
+                                                TextInput::make('wholesale_price')
+                                                    ->label('Harga Grosir (min. 5 pcs)')
+                                                    ->helperText('Kosongkan untuk memakai Best Price variasi.')
+                                                    ->numeric()
+                                                    ->prefix('Rp')
+                                                    ->nullable()
+                                                    ->minValue(1),
+                                                TextInput::make('party_price')
+                                                    ->label('Harga Partai (min. 20 pcs)')
+                                                    ->helperText('Kosongkan untuk memakai Best Price variasi.')
+                                                    ->numeric()
+                                                    ->prefix('Rp')
+                                                    ->nullable()
+                                                    ->minValue(1),
+                                            ])
+                                            ->columns(2)
+                                            ->columnSpanFull(),
                                         TextInput::make('stock')
                                             ->label('Stok')
                                             ->numeric()
@@ -159,7 +200,7 @@ class ProductForm
                                             ->label('Aktif')
                                             ->default(true),
                                     ])
-                                    ->columns(5)
+                                    ->columns(2)
                                     ->addActionLabel('Tambah Variasi Baru')
                                     ->collapsible()
                                     ->columnSpanFull(),

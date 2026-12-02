@@ -42,17 +42,13 @@ class UsersTable
                     ->formatStateUsing(fn ($state) => match ($state) {
                         User::ROLE_ADMIN => 'Admin',
                         User::ROLE_OWNER => 'Owner (Read-Only)',
-                        User::ROLE_AGEN => 'Agen',
-                        User::ROLE_SUB_AGEN => 'Sub Agen',
-                        User::ROLE_RESELLER => 'Reseller',
-                        default => 'Mitra',
+                        User::ROLE_MITRA => 'Mitra',
+                        default => 'Pelanggan',
                     })
                     ->color(fn ($state) => match ($state) {
                         User::ROLE_ADMIN => 'danger',
                         User::ROLE_OWNER => 'info',
-                        User::ROLE_AGEN => 'success',
-                        User::ROLE_SUB_AGEN => 'info',
-                        User::ROLE_RESELLER => 'warning',
+                        User::ROLE_MITRA => 'success',
                         default => 'gray',
                     })
                     ->sortable(),
@@ -74,10 +70,8 @@ class UsersTable
                     ->options([
                         User::ROLE_ADMIN => 'Admin',
                         User::ROLE_OWNER => 'Owner',
+                        User::ROLE_PELANGGAN => 'Pelanggan',
                         User::ROLE_MITRA => 'Mitra',
-                        User::ROLE_RESELLER => 'Reseller',
-                        User::ROLE_SUB_AGEN => 'Sub Agen',
-                        User::ROLE_AGEN => 'Agen',
                     ]),
             ])
             ->actions([
